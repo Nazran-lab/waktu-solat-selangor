@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs');
-const {fridayMYT,officialURL,slidesURL,currentEdition,render,refresh}=require('./khutbah.js');
+const {fridayMYT,officialURL,slidesURL,slidePreview,currentEdition,render,refresh}=require('./khutbah.js');
 const html=fs.readFileSync(__dirname+'/index.html','utf8'),css=fs.readFileSync(__dirname+'/style.css','utf8');
 const prod=JSON.parse(fs.readFileSync(__dirname+'/khutbah.json','utf8'));
 assert.equal(prod.schema,1);
@@ -38,7 +38,7 @@ assert.equal(currentEdition(mufti,now).issuer,'JMNS');
 assert.equal(currentEdition({schema:1,edition:{...mufti.edition,fallback_reason:null}},now),null);
 assert.equal(currentEdition({schema:1,edition:{...mufti.edition,source_url:e.source_url}},now),null);
 assert.equal(currentEdition({schema:1,edition:{...e,source_url:mufti.edition.source_url}},now),null);
-class Node{constructor(){this.children=[];this.hidden=false;this.open=false;this.textContent='';this.href=''}removeAttribute(name){if(name==='href')this.href=''}replaceChildren(){this.children=[]}append(el){this.children.push(el)}};
+class Node{constructor(){this.children=[];this.hidden=false;this.open=false;this.textContent='';this.href='';this.src='';this.events={}}addEventListener(n,f){this.events[n]=f}removeAttribute(name){this[name]=''}replaceChildren(){this.children=[]}append(el){this.children.push(el)}};
 const els={};const doc={getElementById(id){return els[id]??=new Node()},createElement(){return new Node()}};
 assert.equal(render(doc,empty,now),null);assert(els.khutbahEdition.hidden);assert.equal(els.khutbahSource.href,'https://e-khutbah.jais.gov.my/senarai-khutbah-jumaat/');
 assert.equal(render(doc,data,now),e.date);assert(!els.khutbahEdition.hidden);assert.equal(els.khutbahHeadline.textContent,e.title);assert.deepEqual(els.khutbahPoints.children.map(x=>x.textContent),e.points);assert.equal(els.khutbahSource.href,e.source_url);
@@ -59,5 +59,27 @@ assert.equal(render(doc,data,now),e.date);assert(els.khutbahSlides.hidden);asser
 assert.equal(render(doc,withSlides,now),e.date);
 assert.equal(render(doc,withSlides,new Date('2027-01-08T00:00:00Z')),null);assert(els.khutbahSlides.hidden);assert.equal(els.khutbahSlides.href,'');
 if(prod.edition?.slides_url)assert.equal(slidesURL(prod.edition),prod.edition.slides_url);
+// Synthetic visual summaries. No real source or copied artwork.
+const visualEdition={...withSlides.edition,slides_visual:{schema:1,review_status:'verified_summary',source_sha256:'b'.repeat(64),page_count:60,cards:[{heading:'TEST CARD A',body:'TEST neutral theme A',source_pages:[2,3]},{heading:'TEST CARD B',body:'TEST neutral theme B',source_pages:[5]}]}};
+const gallery={schema:1,edition:visualEdition};
+assert.equal(slidePreview(visualEdition).cards.length,2);
+els.khutbahDetails.open=false;
+assert.equal(render(doc,gallery,now),e.date);assert(!els.khutbahGallery.hidden);assert(!els.khutbahTextSummary.open);
+assert.equal(els.khutbahSlideHeading.textContent,'TEST CARD A');assert(els.khutbahSlidePrev.disabled);
+els.khutbahSlideNext.events.click();assert.equal(els.khutbahSlideHeading.textContent,'TEST CARD A');
+els.khutbahDetails.open=true;
+els.khutbahSlideNext.events.click();assert.equal(els.khutbahSlideHeading.textContent,'TEST CARD B');assert(els.khutbahSlideNext.disabled);assert.equal(els.khutbahSlideCount.textContent,'2 / 2');
+assert(els.khutbahSlideCaption.textContent.includes('halaman 5'));
+els.khutbahSlideNext.events.click();assert.equal(els.khutbahSlideHeading.textContent,'TEST CARD B');
+assert.equal(render(doc,gallery,now),e.date);assert.equal(els.khutbahSlideHeading.textContent,'TEST CARD B');
+let prevented=false;els.khutbahGallery.events.keydown({key:'ArrowLeft',preventDefault(){prevented=true}});assert(prevented);assert.equal(els.khutbahSlideHeading.textContent,'TEST CARD A');
+const exampleCard=visualEdition.slides_visual.cards[0];
+for(const patch of [{review_status:'draft'},{source_sha256:'bad'},{page_count:1},{cards:[]},{cards:[{...exampleCard,heading:'<script>'}]},{cards:[{...exampleCard,body:'بسم الله'}]},{cards:[{...exampleCard,source_pages:[2,2]}]},{cards:[{...exampleCard,source_pages:[3,2]}]},{cards:[{...exampleCard,source_pages:[61]}]}]){
+ assert.equal(render(doc,{schema:1,edition:{...visualEdition,slides_visual:{...visualEdition.slides_visual,...patch}}},now),e.date);
+ assert(els.khutbahGallery.hidden);assert.equal(els.khutbahSlideBody.textContent,'');assert(els.khutbahTextSummary.open);
+}
+assert.equal(slidePreview({...visualEdition,slides_url:'https://example.test/foo.pdf'}),null);
+assert.equal(render(doc,gallery,now),e.date);assert.equal(render(doc,gallery,new Date('2027-01-08T00:00:00Z')),null);assert(els.khutbahGallery.hidden);assert.equal(els.khutbahSlideBody.textContent,'');
+if(prod.edition?.slides_visual){const actual=slidePreview(prod.edition);assert(actual);assert(!/\p{Script=Arabic}/u.test(JSON.stringify(actual)));assert(!html.includes('id="khutbahSlideImage"'));}
 assert.equal(render(doc,data,new Date('2027-01-08T00:00:00Z')),null);assert(els.khutbahEdition.hidden);assert.equal(els.khutbahSource.href,'https://e-khutbah.jais.gov.my/senarai-khutbah-jumaat/');
 (async()=>{assert.equal(await refresh(doc,async(path,opts)=>{assert.equal(path,'khutbah.json');assert.equal(opts.cache,'no-store');return {ok:true,json:async()=>data}},now),e.date);assert.equal(await refresh(doc,async()=>({ok:false}),now),null);assert(els.khutbahEdition.hidden);assert.equal(await refresh(doc,async()=>{throw Error('network')},now),null);console.log('PASS: current/past/future Friday MYT, schema/source/date/size gates, missing/malformed/failed network, collapsed fallback, safe text rendering, mobile priority, synthetic-only fixture.')})().catch(e=>{console.error(e);process.exitCode=1});

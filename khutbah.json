@@ -15,6 +15,54 @@
       "Khutbah menekankan solat ikhlas dan khusyuk, taubat, amal soleh serta persediaan menghadapi akhirat."
     ],
     "source_url": "https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/01.01.2027-RUMI-ISRAK-MIKRAJ-HIKMAH-PERJALANAN-AGUNG.pdf",
-    "slides_url": "https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/S-ISRAK-MIKRAJ-HIKMAH-PERJALANAN-AGUNG.pdf"
+    "slides_url": "https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/S-ISRAK-MIKRAJ-HIKMAH-PERJALANAN-AGUNG.pdf",
+    "slides_visual": {
+      "schema": 1,
+      "review_status": "verified_summary",
+      "source_sha256": "a09a11462b655b605bab72dd2193c3ace6ba9c6f3ebaa81d4ed85cb0acb0bd69",
+      "page_count": 60,
+      "cards": [
+        {
+          "heading": "Muhasabah awal tahun",
+          "body": "Khutbah menyentuh peringatan Israk dan Mikraj pada 27 Rejab sebagai ruang muhasabah dan persediaan akhirat.",
+          "source_pages": [
+            8,
+            9
+          ]
+        },
+        {
+          "heading": "Kemuliaan dan perintah solat",
+          "body": "Peristiwa ini mengangkat kemuliaan Rasulullah SAW sebagai hamba Allah serta mencatat penerimaan perintah solat.",
+          "source_pages": [
+            10,
+            14
+          ]
+        },
+        {
+          "heading": "Fitrah dan tanggungjawab",
+          "body": "Khutbah membandingkan pilihan yang memelihara fitrah dengan keseronokan yang membawa kelalaian serta pengabaian solat.",
+          "source_pages": [
+            17,
+            20
+          ]
+        },
+        {
+          "heading": "Amanah kepimpinan",
+          "body": "Permohonan keringanan solat untuk umat dikaitkan dengan pemimpin yang mengambil berat tentang rakyat.",
+          "source_pages": [
+            26,
+            27
+          ]
+        },
+        {
+          "heading": "Pengajaran khutbah",
+          "body": "Khutbah menekankan penjagaan waktu, rukun dan penghayatan solat, serta menyebut taubat, amal soleh dan persediaan akhirat.",
+          "source_pages": [
+            32,
+            33
+          ]
+        }
+      ]
+    }
   }
 }
