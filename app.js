@@ -10,8 +10,12 @@ function dateObj(s){return new Date(s+'T12:00:00+08:00')}
 function shift(s,n){const x=dateObj(s);x.setUTCDate(x.getUTCDate()+n);return nowMYT(x).date}
 function isValid(s){return /^2027-\d\d-\d\d$/.test(s)&&Object.values(data)[0].times[s]!==undefined}
 const hijriCaveat='* Tertakluk kepada pengisytiharan Penyimpan Mohor Besar Raja-Raja.';
+function hijriResult(s){
+ const cal=window.HIJRI,now=new Date();
+ return window.HILAL?.resolve(window.HILAL_DECLARATIONS,cal,s,nowMYT(now).date,now)||{row:cal?.dates?.[s],state:'baseline'};
+}
 function hijriLabel(s){
- const cal=window.HIJRI,row=cal?.dates?.[s];
+ const cal=window.HIJRI,{row}=hijriResult(s);
  if(!isValid(s)||!Array.isArray(row)||row.length!==4)return '';
  const [day,month,year,star]=row,label=cal.months?.[month-1];
  if(!Number.isInteger(day)||day<1||day>30||!Number.isInteger(month)||month<1||month>12||![1448,1449].includes(year)||typeof star!=='boolean'||typeof label!=='string')return '';
@@ -20,7 +24,19 @@ function hijriLabel(s){
 function setHijri(id,s,prefix=''){
  const node=$(id),h=hijriLabel(s);
  node.textContent=prefix+(h||'Tarikh Hijri tidak tersedia');
- node.title=h.endsWith('*')?hijriCaveat:'';
+ const result=hijriResult(s);
+ node.title=result.state==='confirmed'?'Disahkan melalui pengisytiharan rasmi Malaysia':h.endsWith('*')?hijriCaveat:'';
+ if(id==='todayHijri'&&result.state==='confirmed')node.textContent+=' · Disahkan';
+}
+
+function setHijriNote(s){
+ const node=$('dailyHijriNote'), result=hijriResult(s);
+ node.replaceChildren();
+ if(result.state==='confirmed'){
+  node.textContent='Disahkan melalui pengisytiharan rasmi Malaysia. ';
+  const a=document.createElement('a');a.href=result.record.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Sumber rasmi';node.append(a);
+ }else if(result.state==='provisional')node.textContent='Tarikh takwim sementara, belum disahkan bagi tarikh pilihan.';
+ else node.textContent=hijriLabel(s).endsWith('*')?hijriCaveat:'';
 }
 
 function inRing(x,y,ring){let hit=false; for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [ax,ay]=ring[i],[bx,by]=ring[j];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax) hit=!hit}return hit}
@@ -49,12 +65,12 @@ function labelPoint(f){const pts=f.geometry.coordinates.flat(2),a=Math.min(...pt
 const mapElements={};for(const f of districts){const name=f.properties.district,x=document.createElementNS(ns,'path');x.setAttribute('d',f.geometry.coordinates.map(poly=>poly.map(ring=>ring.map((p,i)=>(i?'L':'M')+proj(...p).map(n=>n.toFixed(1)).join(' ')).join(' ')+' Z').join(' ')).join(' '));x.setAttribute('fill-rule','evenodd');x.setAttribute('class','shape');x.setAttribute('tabindex','0');x.setAttribute('role','button');x.setAttribute('aria-label',name);x.addEventListener('click',()=>setDistrict(name));x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setDistrict(name)}});$('map').append(x);mapElements[name]={x};}
 for(const f of districts){const name=f.properties.district,z=document.createElementNS(ns,'text'),[x,y]=labelPoint(f),words=name.split(' ');z.setAttribute('x',x);z.setAttribute('y',y-(words.length>1?4:0));z.setAttribute('class','maplabel');if(words.length===1)z.textContent=name;else words.forEach((word,i)=>{const t=document.createElementNS(ns,'tspan');t.setAttribute('x',x);t.setAttribute('dy',i?10:0);t.textContent=word;z.append(t)});$('map').append(z);mapElements[name].z=z}
 let lastDay='',lastMinute='';
-function render(){const n=nowMYT();const valid=isValid(date),vals=selected&&valid?data[selected].times[date]:null; $('date').value=date;$('prev').disabled=!isValid(shift(date,-1));$('next').disabled=!isValid(shift(date,1));$('today').disabled=!isValid(n.date);$('dailyTitle').textContent=selected?'Daerah '+selected:'Waktu solat';$('heroDate').textContent=msDate.format(dateObj(date));setHijri('heroHijri',date);setHijri('dailyHijri',date,msDate.format(dateObj(date))+' · ');$('dailyHijriNote').textContent=hijriLabel(date).endsWith('*')?hijriCaveat:'';$('hijriNote').textContent=Object.keys(window.HIJRI?.dates||{}).some(d=>d.slice(0,7)===date.slice(0,7)&&hijriLabel(d).endsWith('*'))?hijriCaveat:'';$('monthTitle').textContent=msMonth.format(dateObj(date));$('share').disabled=!vals;$('pdf').href=selected?data[selected].pdf:'https://www.muftiselangor.gov.my/takwim-solat/';
+function render(){const n=nowMYT();const valid=isValid(date),vals=selected&&valid?data[selected].times[date]:null; $('date').value=date;$('prev').disabled=!isValid(shift(date,-1));$('next').disabled=!isValid(shift(date,1));$('today').disabled=!isValid(n.date);$('dailyTitle').textContent=selected?'Daerah '+selected:'Waktu solat';$('heroDate').textContent=msDate.format(dateObj(date));setHijri('heroHijri',date);setHijri('dailyHijri',date,msDate.format(dateObj(date))+' · ');setHijriNote(date);const monthDates=Object.keys(window.HIJRI?.dates||{}).filter(d=>d.slice(0,7)===date.slice(0,7));$('hijriNote').textContent=monthDates.some(d=>hijriResult(d).state==='provisional')?'* Tarikh takwim sementara, belum disahkan bagi tarikh berkenaan.':monthDates.some(d=>hijriLabel(d).endsWith('*'))?hijriCaveat:'';$('monthTitle').textContent=msMonth.format(dateObj(date));$('share').disabled=!vals;$('pdf').href=selected?data[selected].pdf:'https://www.muftiselangor.gov.my/takwim-solat/';
 for(const [name,{x,z}] of Object.entries(mapElements)){x.classList.toggle('selected',name===selected);z.classList.toggle('selected',name===selected);x.setAttribute('aria-pressed',String(name===selected))}
 $('prayers').replaceChildren();const upcoming=selected&&date===n.date?nextPrayer(selected,date,n):null;
 for(const [i,name] of order.entries()){const t=document.createElement('article');t.className='prayer'+(i===0||i===2?' info':'')+(upcoming?.ix===i&&upcoming.date===date?' next':'');const label=document.createElement('span');label.className='name';label.textContent=name;const strong=document.createElement('strong');strong.textContent=vals?fmt(vals[i]):'—';const small=document.createElement('small');small.textContent=i===0?'Rujukan berpuasa':i===2?'Terbit matahari':upcoming?.ix===i&&upcoming.date===date?'Waktu berikutnya':' ';t.append(label,strong,small);$('prayers').append(t)}
 $('dailySource').textContent=selected?'Takwim rasmi 2027 · '+selected+' · Waktu Malaysia':'Pilih daerah terlebih dahulu.';
-$('monthContainer').replaceChildren();if(!vals){$('monthContainer').innerHTML='<div class="empty">Pilih daerah untuk melihat jadual lengkap bulan ini.</div>'}else{const table=document.createElement('table');table.innerHTML='<thead><tr><th>Tarikh</th><th>Tarikh Hijri</th>'+order.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead>';const tbody=document.createElement('tbody');for(const [d,times] of Object.entries(data[selected].times).filter(([d])=>d.slice(0,7)===date.slice(0,7))){const tr=document.createElement('tr');if(d===n.date)tr.className='todayrow';const td=document.createElement('td');td.textContent=new Intl.DateTimeFormat('ms-MY',{timeZone:'Asia/Kuala_Lumpur',weekday:'short',day:'numeric',month:'short'}).format(dateObj(d));tr.append(td);const hd=document.createElement('td');hd.textContent=hijriLabel(d)||'—';if(hd.textContent.endsWith('*'))hd.title=hijriCaveat;tr.append(hd);for(const v of times){const cell=document.createElement('td');cell.textContent=fmt(v);tr.append(cell)}tbody.append(tr)}table.append(tbody);$('monthContainer').append(table)}
+$('monthContainer').replaceChildren();if(!vals){$('monthContainer').innerHTML='<div class="empty">Pilih daerah untuk melihat jadual lengkap bulan ini.</div>'}else{const table=document.createElement('table');table.innerHTML='<thead><tr><th>Tarikh</th><th>Tarikh Hijri</th>'+order.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead>';const tbody=document.createElement('tbody');for(const [d,times] of Object.entries(data[selected].times).filter(([d])=>d.slice(0,7)===date.slice(0,7))){const tr=document.createElement('tr');if(d===n.date)tr.className='todayrow';const td=document.createElement('td');td.textContent=new Intl.DateTimeFormat('ms-MY',{timeZone:'Asia/Kuala_Lumpur',weekday:'short',day:'numeric',month:'short'}).format(dateObj(d));tr.append(td);const hd=document.createElement('td');hd.textContent=hijriLabel(d)||'—';if(hijriResult(d).state==='confirmed')hd.title='Disahkan melalui pengisytiharan rasmi Malaysia';else if(hd.textContent.endsWith('*'))hd.title=hijriCaveat;tr.append(hd);for(const v of times){const cell=document.createElement('td');cell.textContent=fmt(v);tr.append(cell)}tbody.append(tr)}table.append(tbody);$('monthContainer').append(table)}
 updateClock();
 }
 function updateClock(){const n=nowMYT(),val=selected&&data[selected]?.times[date],isToday=date===n.date;$('clock').textContent=fmt(n.h*60+n.m);$('todayLabel').textContent=msDate.format(dateObj(n.date));setHijri('todayHijri',n.date);if(lastDay&&lastDay!==n.date&&date===lastDay&&isValid(n.date)){date=n.date;lastDay=n.date;render();return}lastDay=n.date;const nowMinute=n.date+' '+n.h+':'+n.m;
@@ -67,4 +83,4 @@ else if(!next){$('nextName').textContent='Takwim 2027 tamat';$('nextTime').textC
 else{$('nextName').textContent=order[next.ix]+(next.date!==date?' esok':'');$('nextTime').textContent=fmt(next.time);const hr=Math.floor(next.remaining/3600),mn=Math.floor(next.remaining%3600/60),sec=next.remaining%60;$('countdown').textContent='Dalam '+(hr?hr+' jam ':'')+mn+' min '+String(sec).padStart(2,'0')+' saat';const idx=wajib.indexOf(next.ix);let interval;if(idx>0)interval=(next.time-val[wajib[idx-1]])*60;else interval=next.date===date?(86400-data[selected].times[shift(date,-1)]?.[6]*60+next.time*60):(86400-val[6]*60+next.time*60);if(Number.isFinite(interval)&&interval>0){$('progressTrack').hidden=false;$('progressFill').style.width=Math.max(0,Math.min(100,100*(1-next.remaining/interval)))+'%'}}
 }
 render();setInterval(updateClock,1000);
-window.__solatTest={resolveDistrict,contains,borderDistance,nextPrayer,nowMYT,fmt,shift,isValid,hijriLabel};
+window.__solatTest={resolveDistrict,contains,borderDistance,nextPrayer,nowMYT,fmt,shift,isValid,hijriLabel,hijriResult};
