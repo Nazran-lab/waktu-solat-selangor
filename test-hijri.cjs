@@ -4,10 +4,10 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 assert.equal(sha(read('data.js')),'25694b946a516fc7403ae693e836578451646559058909571ab17fa05799ce6f');
 assert.equal(sha(read('hijri.js')),'7d0f6ea2654510355d4e9a12eef841b7e1ebe20f912862a05ce9d4fdb6d21b45');
 const html=read('index.html');const scriptURLs=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);const scripts=scriptURLs.map(u=>u.split('?')[0]);
-assert.deepEqual(scriptURLs,['data.js','hijri.js?v=20270101-hijri2','app.js?v=20270101-hijri2']);
-assert(html.includes('href="style.css?v=20270101-hijri2"'));
+assert.deepEqual(scriptURLs,['data.js','hijri.js?v=20270101-hijri2','app.js?v=20270101-hijri2','khutbah.js?v=20270101-khutbah2']);
+assert(html.includes('href="style.css?v=20270101-hijri2-khutbah1"'));
 assert(html.includes('<div class="clock-dates"><small id="todayLabel"></small><small id="todayHijri" class="today-hijri">Tarikh Hijri tidak tersedia</small></div>'));
-assert.deepEqual(scripts,['data.js','hijri.js','app.js']);
+assert.deepEqual(scripts,['data.js','hijri.js','app.js','khutbah.js']);
 const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size);
 class Node {constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.events={};this.attrs={};this.textContent='';this.innerHTML='';this.classList={toggle(){}};this.style={};this.value='';this.disabled=false}
  addEventListener(n,f){this.events[n]=f}setAttribute(k,v){this.attrs[k]=v}append(...xs){this.children.push(...xs)}replaceChildren(...xs){this.children=xs;this.innerHTML='';this.textContent=''}};
