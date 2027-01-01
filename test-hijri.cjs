@@ -56,6 +56,12 @@ check(payload(ram,syawal),'2027-03-11','2027-03-10','confirmed',[1,10,1448,false
 assert.equal(result(payload(ram,syawal),'2027-04-20','2027-04-20').state,'baseline');
 check(payload(zul),'2027-05-18','2027-05-08','confirmed',[10,12,1448,false]);
 assert.equal(result(payload(zul),'2027-05-17','2027-05-08').state,'provisional');
+// Final declaration on the 29th evening can set the next month two days later.
+const twoDay=make(10,'2027-03-11','2027-03-09T20:00:00+08:00');
+check(payload(ram,twoDay),'2027-03-11','2027-03-09','confirmed',[1,10,1448,false]);
+check(payload(ram,twoDay),'2027-03-10','2027-03-10','confirmed',[30,9,1448,false]);
+assert.equal(result(payload(ram,{...twoDay,verified_at:'2027-03-08T20:00:00+08:00'}),'2027-03-11','2027-03-09').state,'baseline');
+assert.equal(result(payload(ram,twoDay),'2027-03-11','2027-03-09','2027-03-09T19:59:59+08:00').state,'baseline');
 const same=make(9,'2027-02-08','2027-02-07T20:00:00+08:00');
 check(payload(same),'2027-02-08','2027-02-07','confirmed',[1,9,1448,false]);
 assert.equal(result(payload(ram),'2027-02-09','2027-02-08','2027-02-08T19:59:59+08:00').state,'baseline');

@@ -26,7 +26,7 @@
     for(const r of payload.records){
       if(!r||r.status!=="verified"||r.scope!=="Malaysia"||r.authority!==authority||r.source_type!=="pengisytiharan"||r.year!==1448||!months.includes(r.month)||!directSource(r.source_url)||typeof r.document_sha256!=="string"||!/^[a-f0-9]{64}$/.test(r.document_sha256))return null;
       const start=dateNumber(r.start_date), at=timestamp(r.verified_at), expected=Object.entries(cal.dates).filter(([,v])=>Array.isArray(v)&&v[0]===1&&v[1]===r.month&&v[2]===r.year);
-      if(!Number.isFinite(start)||!Number.isFinite(at)||at>+now||dateNumber(r.verified_at.slice(0,10))<start-1||expected.length!==1||Math.abs(dateNumber(expected[0][0])-start)>1||results.some(x=>x.record.month===r.month))return null;
+      if(!Number.isFinite(start)||!Number.isFinite(at)||at>+now||dateNumber(r.verified_at.slice(0,10))<start-2||expected.length!==1||Math.abs(dateNumber(expected[0][0])-start)>1||results.some(x=>x.record.month===r.month))return null;
       results.push({start,record:r,expected:dateNumber(expected[0][0])});
     }
     results.sort((a,b)=>a.start-b.start);
