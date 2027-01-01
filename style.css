@@ -5,3 +5,5 @@
 @media(max-width:600px){main.wrap{display:flex;flex-direction:column}.grid{display:contents}.intro{order:0}.control{order:1;margin-bottom:12px}.hero{order:2;min-height:243px}.daily{order:3}.map-panel{order:4;margin-top:14px}.monthly{order:5}.source{order:6}.intro h1 br{display:none}.intro h1{font-size:44px;line-height:1.05}.intro h1 span{display:block}.hero-time{font-size:65px}.prayers{grid-template-columns:repeat(2,minmax(0,1fr))}.prayer:last-child{grid-column:auto}.monthly .table-scroll{max-width:100%}}
 
 .localclock .today-hijri{display:block;color:var(--teal2);font-weight:760}.hero-top .hero-hijri{color:#ffdf97;font-weight:760;margin-top:3px}.daily-hijri{color:var(--teal2);font-weight:650;font-size:14px;margin:6px 0 0}.hijri-note{margin:8px 0 0}.hijri-note:empty{display:none}@media(max-width:600px){.localclock .today-hijri{flex-basis:100%}.daily-hijri{font-size:13px}}
+
+.clock-dates{display:block;min-width:0}.clock-dates #todayLabel{display:block}.localclock .today-hijri{font-size:16px;line-height:1.4;overflow-wrap:normal}@media(max-width:600px){.localclock .clock-dates{flex:0 0 100%;margin-top:0}.localclock .today-hijri{font-size:17px;line-height:1.35}}

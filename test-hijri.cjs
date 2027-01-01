@@ -3,7 +3,10 @@ const read=name=>fs.readFileSync(__dirname+'/'+name,'utf8');
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 assert.equal(sha(read('data.js')),'25694b946a516fc7403ae693e836578451646559058909571ab17fa05799ce6f');
 assert.equal(sha(read('hijri.js')),'7d0f6ea2654510355d4e9a12eef841b7e1ebe20f912862a05ce9d4fdb6d21b45');
-const html=read('index.html');const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
+const html=read('index.html');const scriptURLs=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);const scripts=scriptURLs.map(u=>u.split('?')[0]);
+assert.deepEqual(scriptURLs,['data.js','hijri.js?v=20270101-hijri2','app.js?v=20270101-hijri2']);
+assert(html.includes('href="style.css?v=20270101-hijri2"'));
+assert(html.includes('<div class="clock-dates"><small id="todayLabel"></small><small id="todayHijri" class="today-hijri">Tarikh Hijri tidak tersedia</small></div>'));
 assert.deepEqual(scripts,['data.js','hijri.js','app.js']);
 const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size);
 class Node {constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.events={};this.attrs={};this.textContent='';this.innerHTML='';this.classList={toggle(){}};this.style={};this.value='';this.disabled=false}
@@ -31,5 +34,6 @@ el.today.events.click();assert.equal(el.heroHijri.textContent,expected['2027-01-
 el.district.events.change({target:{value:'Sepang'}});assert.equal(el.heroHijri.textContent,'23 Rejab 1448 H');assert.equal(el.prayers.children[1].children[1].textContent,t.fmt(d.Sepang.times['2027-01-02'][1]));
 const saved=c.window.HIJRI;delete c.window.HIJRI;select('2027-06-06');assert.equal(el.heroHijri.textContent,'Tarikh Hijri tidak tersedia');assert.equal(el.prayers.children.length,7);assert.equal(el.monthContainer.children[0].children[0].children[5].children[1].textContent,'—');c.window.HIJRI=saved;
 assert.equal(t.resolveDistrict(101.685,3.139,30).status,'outside');assert.equal(t.resolveDistrict(101.518,3.075,30).district,'Petaling');
+el.district.events.change({target:{value:''}});assert.equal(el.todayHijri.textContent,'23 Rejab 1448 H');assert(el.heroHijri.textContent);assert.equal(el.prayers.children[1].children[1].textContent,'—');
 assert(!read('app.js').includes('islamic'));assert.equal(t.nowMYT(new Clock('2027-01-01T16:00:00Z')).date,'2027-01-02');
 console.log('PASS: 365 exact lookup dates, 16 transition/edge fixtures, three official asterisks, 3,285 prayer rows untouched, full app script entry in DOM fixture, selected/day/month/midnight/fallback/district, GPS regression.');
