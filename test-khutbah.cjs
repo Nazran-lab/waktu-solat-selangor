@@ -9,16 +9,21 @@ assert(html.indexOf('class="panel daily"')<html.indexOf('class="panel khutbah"')
 assert(html.indexOf('class="panel khutbah"')<html.indexOf('class="panel monthly"'));
 assert(css.includes('.khutbah{order:5;')&&css.includes('.monthly{order:6}')&&css.includes('.source{order:7}'));
 assert(html.includes('id="khutbahEdition" hidden'));
+assert(html.includes('<summary>Ringkasan khutbah</summary>'));
+assert(!/khutbahReflection|khutbahIntro|Renungan untuk diamalkan|Refleksi mingguan|Intipati dan renungan/.test(html));
+assert(!/\.khutbah-reflection|\.khutbah-intro/.test(css));
+assert(!Object.hasOwn(prod.edition||{},'intro'));assert(!Object.hasOwn(prod.edition||{},'reflection'));
+assert(!/\p{Script=Arabic}/u.test(JSON.stringify(prod)));
 const now=new Date('2027-01-01T05:00:00Z');
 // Synthetic test-only text and URL. Not a real JAIS edition.
-const e={status:'verified',issuer:'JAIS',source_type:'khutbah',document_sha256:'a'.repeat(64), date:'2027-01-01', verified_at:'2027-01-01T08:00+08:00',title:'TEST title',intro:'TEST intro',points:['TEST A','TEST B','TEST C'],reflection:'TEST reflection',source_url:'https://e-khutbah.jais.gov.my/test-only-fixture'};
+const e={status:'verified',issuer:'JAIS',source_type:'khutbah',document_sha256:'a'.repeat(64), date:'2027-01-01', verified_at:'2027-01-01T08:00+08:00',title:'TEST title',points:['TEST A','TEST B','TEST C'],source_url:'https://e-khutbah.jais.gov.my/test-only-fixture'};
 const data={schema:1,edition:e};
 assert.equal(fridayMYT(new Date('2026-12-31T15:59:59Z')),'2026-12-25');
 assert.equal(fridayMYT(new Date('2026-12-31T16:00:00Z')),'2027-01-01');
 assert.equal(fridayMYT(new Date('2027-01-07T15:59:59Z')),'2027-01-01');
 assert.equal(fridayMYT(new Date('2027-01-07T16:00:00Z')),'2027-01-08');
 assert.equal(currentEdition(data,now).date,e.date);
-for(const patch of [{date:'2026-12-25'},{date:'2027-01-08'},{issuer:'unknown'},{source_type:'intisari'},{document_sha256:'invalid'},{date:'2027-01-02'},{status:'draft'},{verified_at:'2027-01-01T18:00+08:00'},{verified_at:'invalid'},{verified_at:'2026-12-32T08:00+08:00'},{title:'<img onerror=alert(1)>'},{intro:''},{points:['one']},{points:['one','two','three','four','five']},{reflection:'x'.repeat(201)},{source_url:'javascript:alert(1)'},{source_url:'https://e-khutbah.jais.gov.my.evil.example/test'},{source_url:'https://e-khutbah.jais.gov.my/'},{source_url:'https://attacker@e-khutbah.jais.gov.my/path'}])assert.equal(currentEdition({schema:1,edition:{...e,...patch}},now),null);
+for(const patch of [{date:'2026-12-25'},{date:'2027-01-08'},{issuer:'unknown'},{source_type:'intisari'},{document_sha256:'invalid'},{date:'2027-01-02'},{status:'draft'},{verified_at:'2027-01-01T18:00+08:00'},{verified_at:'invalid'},{verified_at:'2026-12-32T08:00+08:00'},{title:'<img onerror=alert(1)>'},{intro:'legacy intro'},{points:['one']},{points:['one','two','three','four','five']},{reflection:'legacy advice'},{points:['TEST A','TEST B','بسم الله']},{source_url:'javascript:alert(1)'},{source_url:'https://e-khutbah.jais.gov.my.evil.example/test'},{source_url:'https://e-khutbah.jais.gov.my/'},{source_url:'https://e-khutbah.jais.gov.my/senarai-khutbah-jumaat/'},{source_url:'https://attacker@e-khutbah.jais.gov.my/path'}])assert.equal(currentEdition({schema:1,edition:{...e,...patch}},now),null);
 assert.equal(currentEdition(empty,now),null);
 assert.equal(currentEdition(data,new Date('2027-01-08T00:00:00Z')),null);
 const thursday=new Date('2026-12-31T05:00:00Z');
@@ -33,10 +38,10 @@ assert.equal(currentEdition({schema:1,edition:{...mufti.edition,source_url:e.sou
 assert.equal(currentEdition({schema:1,edition:{...e,source_url:mufti.edition.source_url}},now),null);
 class Node{constructor(){this.children=[];this.hidden=false;this.open=false;this.textContent='';this.href=''}replaceChildren(){this.children=[]}append(el){this.children.push(el)}};
 const els={};const doc={getElementById(id){return els[id]??=new Node()},createElement(){return new Node()}};
-assert.equal(render(doc,empty,now),null);assert(els.khutbahEdition.hidden);assert.equal(els.khutbahSource.href,'https://e-khutbah.jais.gov.my/');
+assert.equal(render(doc,empty,now),null);assert(els.khutbahEdition.hidden);assert.equal(els.khutbahSource.href,'https://e-khutbah.jais.gov.my/senarai-khutbah-jumaat/');
 assert.equal(render(doc,data,now),e.date);assert(!els.khutbahEdition.hidden);assert.equal(els.khutbahHeadline.textContent,e.title);assert.deepEqual(els.khutbahPoints.children.map(x=>x.textContent),e.points);assert.equal(els.khutbahSource.href,e.source_url);
 assert.equal(render(doc,advance,thursday),e.date);assert.equal(els.khutbahTitle.textContent,'Khutbah Jumaat akan datang');
 assert.equal(render(doc,advance,now),e.date);assert.equal(els.khutbahTitle.textContent,'Khutbah Jumaat');
 assert.equal(render(doc,mufti,now),e.date);assert.equal(els.khutbahSource.textContent,'Intisari rasmi Mufti Selangor');assert(els.khutbahCredit.textContent.includes('bukan teks penuh khutbah JAIS'));
-assert.equal(render(doc,data,new Date('2027-01-08T00:00:00Z')),null);assert(els.khutbahEdition.hidden);assert.equal(els.khutbahSource.href,'https://e-khutbah.jais.gov.my/');
+assert.equal(render(doc,data,new Date('2027-01-08T00:00:00Z')),null);assert(els.khutbahEdition.hidden);assert.equal(els.khutbahSource.href,'https://e-khutbah.jais.gov.my/senarai-khutbah-jumaat/');
 (async()=>{assert.equal(await refresh(doc,async(path,opts)=>{assert.equal(path,'khutbah.json');assert.equal(opts.cache,'no-store');return {ok:true,json:async()=>data}},now),e.date);assert.equal(await refresh(doc,async()=>({ok:false}),now),null);assert(els.khutbahEdition.hidden);assert.equal(await refresh(doc,async()=>{throw Error('network')},now),null);console.log('PASS: current/past/future Friday MYT, schema/source/date/size gates, missing/malformed/failed network, collapsed fallback, safe text rendering, mobile priority, synthetic-only fixture.')})().catch(e=>{console.error(e);process.exitCode=1});
