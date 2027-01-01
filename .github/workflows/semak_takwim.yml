@@ -1,0 +1,46 @@
+name: Semak takwim rasmi Selangor
+on:
+  schedule:
+    - cron: '10 22 * * *' # 06:10 Malaysia time (UTC+8)
+permissions:
+  contents: read
+concurrency:
+  group: semak-takwim-rasmi
+  cancel-in-progress: false
+jobs:
+  semak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PDF text extraction
+        run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+      - name: Verify checker and website entry fixtures
+        run: |
+          python -B -m unittest discover -s tools -v
+          node test-hijri.cjs
+      - name: Restore verified transport validators
+        uses: actions/cache/restore@v4
+        with:
+          path: .takwim-cache
+          key: ${{ runner.os }}-takwim-${{ hashFiles('data.js','hijri.js') }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-takwim-${{ hashFiles('data.js','hijri.js') }}-
+      - name: Check authoritative source (no repository writes)
+        run: python -B tools/semak_takwim.py --out takwim-audit --state .takwim-cache/validators.json
+      - name: Preserve verified transport validators
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: .takwim-cache
+          key: ${{ runner.os }}-takwim-${{ hashFiles('data.js','hijri.js') }}-${{ github.run_id }}
+      - name: Retain exact audit and candidate, if any
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: takwim-audit-${{ github.run_id }}
+          path: takwim-audit/
+          if-no-files-found: warn
+          retention-days: 14
