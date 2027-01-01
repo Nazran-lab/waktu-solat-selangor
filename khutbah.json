@@ -1,4 +1,21 @@
 {
   "schema": 1,
-  "edition": null
+  "edition": {
+    "status": "verified",
+    "date": "2027-01-01",
+    "verified_at": "2027-01-01T15:19:11+08:00",
+    "issuer": "JAIS",
+    "source_type": "khutbah",
+    "document_sha256": "b45a54158fe6f9cf0028393e72610fe5a35ecdd7f4d660421e6ca417812646ee",
+    "title": "ISRAK & MIKRAJ: HIKMAH PERJALANAN AGUNG",
+    "intro": "Tahun baharu sering datang dengan azam. Israk dan Mikraj mengajak kita melihat lebih jauh daripada pencapaian dunia: bagaimana kita menjaga hubungan dengan Allah, mengisi masa dan memikul amanah sebelum tiba saat kembali kepada-Nya.",
+    "points": [
+      "Kemuliaan seorang insan bukan pada pangkat atau harta. Ia lahir daripada ketaatan kepada Allah, bukan daripada memperhambakan diri kepada kehendak dunia.",
+      "Pilihan Rasulullah SAW terhadap susu mengingatkan kita untuk memelihara fitrah. Jangan sampai hiburan dan skrin melalaikan kita hingga mengabaikan solat Subuh.",
+      "Daripada 50 kepada lima waktu, Baginda memohon keringanan untuk umat. Pemimpin yang amanah mengutamakan kebajikan rakyat, bukan kepentingan dirinya.",
+      "Dunia ini persinggahan. Jagalah solat dengan ikhlas, perbanyak amal soleh dan segeralah bertaubat sebagai persediaan untuk akhirat."
+    ],
+    "reflection": "Mulakan hari ini dengan menjaga waktu solat, menghayati bacaannya dan menunaikan amanah kepada orang di sekeliling. Jangan tunggu esok untuk kembali kepada Allah.",
+    "source_url": "https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/01.01.2027-RUMI-ISRAK-MIKRAJ-HIKMAH-PERJALANAN-AGUNG.pdf"
+  }
 }
