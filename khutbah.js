@@ -24,6 +24,44 @@
      return text.pathname.toLowerCase()===textPath.toLowerCase()?u.href:null;
    }catch{return null}
  }
+ // Original visual summaries, never copies of the JAIS slide art or source words.
+ const sha256=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
+ function slidePreview(e){
+   const p=e?.slides_visual;
+   if(!slidesURL(e)||!p||p.schema!==1||p.review_status!=="verified_summary"||!sha256(p.source_sha256)||!Number.isInteger(p.page_count)||p.page_count<1||p.page_count>200||!Array.isArray(p.cards)||p.cards.length<1||p.cards.length>6)return null;
+   const cards=[];
+   for(const x of p.cards){
+     if(!x||!validText(x.heading,80)||!validText(x.body,220)||!Array.isArray(x.source_pages)||x.source_pages.length<1||x.source_pages.length>4||x.source_pages.some((n,i)=>!Number.isInteger(n)||n<1||n>p.page_count||(i&&n<=x.source_pages[i-1])))return null;
+     cards.push({heading:x.heading,body:x.body,source_pages:x.source_pages});
+   }
+   return {key:e.date+":"+p.source_sha256+":"+JSON.stringify(cards),cards};
+ }
+ const galleries=new WeakMap();
+ function renderGallery(doc,edition,details){
+   const $=id=>doc.getElementById(id),box=$("khutbahGallery"),heading=$("khutbahSlideHeading"),body=$("khutbahSlideBody"),count=$("khutbahSlideCount"),caption=$("khutbahSlideCaption"),textSummary=$("khutbahTextSummary"),prev=$("khutbahSlidePrev"),next=$("khutbahSlideNext");
+   let state=galleries.get(doc);
+   if(!state){
+     state={key:null,cards:[],index:0};
+     galleries.set(doc,state);
+     const clear=()=>{heading.textContent="";body.textContent="";caption.textContent="";count.textContent=""};
+     const show=()=>{
+       if(!state.cards.length){clear();return}
+       const x=state.cards[state.index];
+       heading.textContent=x.heading;body.textContent=x.body;
+       caption.textContent="Rujukan slaid rasmi: halaman "+x.source_pages.join(", ");
+       count.textContent=(state.index+1)+" / "+state.cards.length;
+       prev.disabled=state.index===0;next.disabled=state.index===state.cards.length-1;
+     };
+     const move=step=>{const n=state.index+step;if(details.open&&n>=0&&n<state.cards.length){state.index=n;show()}};
+     state.clear=clear;state.show=show;
+     prev.addEventListener("click",()=>move(-1));next.addEventListener("click",()=>move(1));
+     box.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();move(event.key==="ArrowLeft"?-1:1)}});
+   }
+   const gallery=slidePreview(edition);
+   if(!gallery){state.key=null;state.cards=[];state.index=0;state.clear();box.hidden=true;textSummary.open=true;return}
+   if(state.key===gallery.key){box.hidden=false;return}
+   state.key=gallery.key;state.cards=gallery.cards;state.index=0;box.hidden=false;textSummary.open=false;state.show();
+ }
  const validText=(v,max)=>typeof v==="string" && v.trim().length>0 && v.length<=max && !/[<>]/.test(v) && !/\p{Script=Arabic}/u.test(v);
  function currentEdition(data,now=new Date()){
    const e=data?.edition;
@@ -41,6 +79,7 @@
    const $=id=>doc.getElementById(id),card=$("khutbahEdition"),link=$("khutbahSource"),details=$("khutbahDetails"),slides=$("khutbahSlides");
    const edition=currentEdition(data,now);
    slides.hidden=true;slides.removeAttribute("href");
+   renderGallery(doc,edition,details);
    if(!edition){card.hidden=true;details.open=false;link.href=JAIS;link.textContent="Rujuk teks rasmi JAIS";$("khutbahTitle").textContent="Khutbah Jumaat";return null}
    $("khutbahTitle").textContent=edition.upcoming?"Khutbah Jumaat akan datang":"Khutbah Jumaat";
    $("khutbahCredit").textContent=edition.issuer==="JMNS"?"Ringkasan berdasarkan intisari rasmi Jabatan Mufti Negeri Selangor, bukan teks penuh khutbah JAIS.":"Ringkasan berdasarkan teks rasmi JAIS, bukan teks penuh khutbah.";
@@ -56,7 +95,7 @@
  async function refresh(doc,fetcher,now=new Date()){
    try{const r=await fetcher("khutbah.json",{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw Error("not available");return render(doc,await r.json(),now)}catch{return render(doc,null,now)}
  }
- if(typeof module==="object"&&module.exports)module.exports={fridayMYT,officialURL,slidesURL,currentEdition,render,refresh};
+ if(typeof module==="object"&&module.exports)module.exports={fridayMYT,officialURL,slidesURL,slidePreview,currentEdition,render,refresh};
  else if(root.document?.getElementById("khutbahEdition")&&typeof root.fetch==="function"){
    let week="",state=0;
    const sync=async()=>{const now=new Date(),next=fridayMYT(now);if(next!==week){week=next;render(root.document,null,now)}const token=++state;try{const r=await root.fetch("khutbah.json",{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw Error();const data=await r.json();if(token===state)render(root.document,data,new Date())}catch{if(token===state)render(root.document,null,new Date())}};
