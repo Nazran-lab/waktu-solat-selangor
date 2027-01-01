@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs');
-const {fridayMYT,officialURL,currentEdition,render,refresh}=require('./khutbah.js');
+const {fridayMYT,officialURL,slidesURL,currentEdition,render,refresh}=require('./khutbah.js');
 const html=fs.readFileSync(__dirname+'/index.html','utf8'),css=fs.readFileSync(__dirname+'/style.css','utf8');
 const prod=JSON.parse(fs.readFileSync(__dirname+'/khutbah.json','utf8'));
 assert.equal(prod.schema,1);
@@ -10,6 +10,8 @@ assert(html.indexOf('class="panel khutbah"')<html.indexOf('class="panel monthly"
 assert(css.includes('.khutbah{order:5;')&&css.includes('.monthly{order:6}')&&css.includes('.source{order:7}'));
 assert(html.includes('id="khutbahEdition" hidden'));
 assert(html.includes('<summary>Ringkasan khutbah</summary>'));
+assert(html.includes('id="khutbahSlides"')&&html.includes('>Lihat slaid rasmi JAIS</a>'));
+assert(!html.includes('<iframe'));
 assert(!/khutbahReflection|khutbahIntro|Renungan untuk diamalkan|Refleksi mingguan|Intipati dan renungan/.test(html));
 assert(!/\.khutbah-reflection|\.khutbah-intro/.test(css));
 assert(!Object.hasOwn(prod.edition||{},'intro'));assert(!Object.hasOwn(prod.edition||{},'reflection'));
@@ -36,12 +38,26 @@ assert.equal(currentEdition(mufti,now).issuer,'JMNS');
 assert.equal(currentEdition({schema:1,edition:{...mufti.edition,fallback_reason:null}},now),null);
 assert.equal(currentEdition({schema:1,edition:{...mufti.edition,source_url:e.source_url}},now),null);
 assert.equal(currentEdition({schema:1,edition:{...e,source_url:mufti.edition.source_url}},now),null);
-class Node{constructor(){this.children=[];this.hidden=false;this.open=false;this.textContent='';this.href=''}replaceChildren(){this.children=[]}append(el){this.children.push(el)}};
+class Node{constructor(){this.children=[];this.hidden=false;this.open=false;this.textContent='';this.href=''}removeAttribute(name){if(name==='href')this.href=''}replaceChildren(){this.children=[]}append(el){this.children.push(el)}};
 const els={};const doc={getElementById(id){return els[id]??=new Node()},createElement(){return new Node()}};
 assert.equal(render(doc,empty,now),null);assert(els.khutbahEdition.hidden);assert.equal(els.khutbahSource.href,'https://e-khutbah.jais.gov.my/senarai-khutbah-jumaat/');
 assert.equal(render(doc,data,now),e.date);assert(!els.khutbahEdition.hidden);assert.equal(els.khutbahHeadline.textContent,e.title);assert.deepEqual(els.khutbahPoints.children.map(x=>x.textContent),e.points);assert.equal(els.khutbahSource.href,e.source_url);
 assert.equal(render(doc,advance,thursday),e.date);assert.equal(els.khutbahTitle.textContent,'Khutbah Jumaat akan datang');
 assert.equal(render(doc,advance,now),e.date);assert.equal(els.khutbahTitle.textContent,'Khutbah Jumaat');
 assert.equal(render(doc,mufti,now),e.date);assert.equal(els.khutbahSource.textContent,'Intisari rasmi Mufti Selangor');assert(els.khutbahCredit.textContent.includes('bukan teks penuh khutbah JAIS'));
+const withSlides={schema:1,edition:{...e,source_url:'https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/01.01.2027-RUMI-TEST-FIXTURE.pdf',slides_url:'https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/S-TEST-FIXTURE.pdf'}};
+assert.equal(slidesURL(withSlides.edition),withSlides.edition.slides_url);
+assert.equal(render(doc,withSlides,now),e.date);assert(!els.khutbahSlides.hidden);assert.equal(els.khutbahSlides.href,withSlides.edition.slides_url);
+for(const slides_url of ['https://example.test/wp-content/uploads/2026/12/S-TEST-FIXTURE.pdf','https://e-khutbah.jais.gov.my.evil.example/wp-content/uploads/2026/12/S-TEST-FIXTURE.pdf','https://attacker@e-khutbah.jais.gov.my/wp-content/uploads/2026/12/S-TEST-FIXTURE.pdf','http://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/S-TEST-FIXTURE.pdf','https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/S-OTHER-EDITION.pdf','https://e-khutbah.jais.gov.my/wp-content/uploads/2026/11/S-TEST-FIXTURE.pdf','https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/S-TEST-FIXTURE.ppsx','https://e-khutbah.jais.gov.my/wp-content/uploads/2026/12/S-TEST-FIXTURE.pdf?x=1',null]){
+  assert.equal(render(doc,{schema:1,edition:{...withSlides.edition,slides_url}},now),e.date);
+  assert(els.khutbahSlides.hidden);assert.equal(els.khutbahSlides.href,'');
+}
+assert.equal(slidesURL({...withSlides.edition,date:'2027-01-08'}),null);
+assert.equal(slidesURL({...withSlides.edition,issuer:'JMNS'}),null);
+assert.equal(render(doc,withSlides,now),e.date);assert(!els.khutbahSlides.hidden);
+assert.equal(render(doc,data,now),e.date);assert(els.khutbahSlides.hidden);assert.equal(els.khutbahSlides.href,'');
+assert.equal(render(doc,withSlides,now),e.date);
+assert.equal(render(doc,withSlides,new Date('2027-01-08T00:00:00Z')),null);assert(els.khutbahSlides.hidden);assert.equal(els.khutbahSlides.href,'');
+if(prod.edition?.slides_url)assert.equal(slidesURL(prod.edition),prod.edition.slides_url);
 assert.equal(render(doc,data,new Date('2027-01-08T00:00:00Z')),null);assert(els.khutbahEdition.hidden);assert.equal(els.khutbahSource.href,'https://e-khutbah.jais.gov.my/senarai-khutbah-jumaat/');
 (async()=>{assert.equal(await refresh(doc,async(path,opts)=>{assert.equal(path,'khutbah.json');assert.equal(opts.cache,'no-store');return {ok:true,json:async()=>data}},now),e.date);assert.equal(await refresh(doc,async()=>({ok:false}),now),null);assert(els.khutbahEdition.hidden);assert.equal(await refresh(doc,async()=>{throw Error('network')},now),null);console.log('PASS: current/past/future Friday MYT, schema/source/date/size gates, missing/malformed/failed network, collapsed fallback, safe text rendering, mobile priority, synthetic-only fixture.')})().catch(e=>{console.error(e);process.exitCode=1});
